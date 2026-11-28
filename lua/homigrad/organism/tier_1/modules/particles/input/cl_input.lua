@@ -229,8 +229,7 @@ net.Receive("bloodsquirt", function()
 	
 	if not IsValid(ent) then return end
 
-	local bone = net.ReadString()
-	local bone = ent:LookupBone(bone)
+	local boneName = net.ReadString()
 	local mat = net.ReadMatrix()
 	local pos = net.ReadVector()
 	local dir = net.ReadVector()
@@ -238,7 +237,6 @@ net.Receive("bloodsquirt", function()
 
 	local ent = hg.RagdollOwner(ent) or ent
 
-	//local mat = ent:GetBoneMatrix(bone)
 	local localPos, localDir = WorldToLocal(pos, dir:Angle(), mat:GetTranslation(), mat:GetAngles())
 
 	local name = "squirtblood"..ent:EntIndex()..dir[1]
@@ -249,7 +247,8 @@ net.Receive("bloodsquirt", function()
 		if not IsValid(ent) then timer.Remove(name) return end
 		local ent = IsValid(ent.FakeRagdoll) and ent.FakeRagdoll or ent
 		local amt = i / maxI
-		local mat = ent:GetBoneMatrix(bone)
+		local bone = ent:LookupBone(boneName)
+		local mat = bone and ent:GetBoneMatrix(bone)
 		if not mat then timer.Remove(name) return end
 		local pos, dir = LocalToWorld(localPos, localDir, mat:GetTranslation(), mat:GetAngles())
 		dir = dir:Forward() * len
@@ -273,8 +272,7 @@ net.Receive("bloodsquirt2", function()
 	
 	if not IsValid(ent) then return end
 
-	local bone = net.ReadString()
-	local bone = ent:LookupBone(bone)
+	local boneName = net.ReadString()
 	local mat = net.ReadMatrix()
 	local pos = net.ReadVector()
 	local dir = net.ReadVector()
@@ -283,7 +281,6 @@ net.Receive("bloodsquirt2", function()
 	local ent = hg.RagdollOwner(ent) or ent
 	local ply = ent
 
-	//local mat = ent:GetBoneMatrix(bone)
 	local localPos, localDir = WorldToLocal(pos, dir:Angle(), mat:GetTranslation(), mat:GetAngles())
 
 	if ply == lply then
@@ -299,7 +296,8 @@ net.Receive("bloodsquirt2", function()
 		local ent = IsValid(ent.FakeRagdoll) and ent.FakeRagdoll or ent
 		local amt = math.max(i / maxI, 0.2)
 		if math.random(5) == 1 then return end
-		local mat = ent:GetBoneMatrix(bone)
+		local bone = ent:LookupBone(boneName)
+		local mat = bone and ent:GetBoneMatrix(bone)
 		if not mat then timer.Remove(name) return end
 
 		if ply == lply and (i == 50 or i == 25) then

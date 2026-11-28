@@ -1161,11 +1161,12 @@ function hg.FakeUp(ply, forced, instant)
 	end
 
 	local ent = (IsValid(ragdoll) and ragdoll or ply)
-	local posit = ent:GetBoneMatrix(ent:LookupBone("ValveBiped.Bip01_Pelvis")):GetTranslation()
+	local pelvis = ent:LookupBone("ValveBiped.Bip01_Pelvis")
+	local pelvisMatrix = pelvis and ent:GetBoneMatrix(pelvis)
+	local posit = pelvisMatrix and pelvisMatrix:GetTranslation() or ent:WorldSpaceCenter()
 	local pos = hg.GetUpPos(ply, posit, 50, 50)
 	
 	if not pos and not forced then return end
-	local oldpos = pos
 
 	hook_Run("Fake Up", ply, ragdoll)
 
@@ -1246,13 +1247,9 @@ function hg.FakeUp(ply, forced, instant)
 
 			timer.Create("faking_up"..ply:EntIndex(), 1, 1, function()
 				if IsValid(ragdoll) then
-					local posit = ragdoll:GetBoneMatrix(ragdoll:LookupBone("ValveBiped.Bip01_Spine4")):GetTranslation()
-					//pos = hg.GetUpPos(ply, posit, 50, 50) or oldpos
-				end
-
-				if IsValid(ragdoll) then
 					ragdoll:Remove()
 				end
+				if not IsValid(ply) then return end
 
 				ply:SetNWEntity("FakeRagdoll",NULL)
 

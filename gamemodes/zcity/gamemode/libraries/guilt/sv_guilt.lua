@@ -27,13 +27,16 @@ local function AddRoundKarmaLoss(ply, amount)
     local oldLoss = ply.KarmaLostThisRound or 0
     ply.KarmaLostThisRound = oldLoss + amount
 
-    if not ply.KarmaDownSoundPlayed and not ply.KarmaDownSoundPending and oldLoss <= zb.KarmaDownSoundThreshold and ply.KarmaLostThisRound > zb.KarmaDownSoundThreshold then
+    local threshold = tonumber(zb.KarmaDownSoundThreshold)
+    if not threshold then return end
+
+    if not ply.KarmaDownSoundPlayed and not ply.KarmaDownSoundPending and oldLoss <= threshold and ply.KarmaLostThisRound > threshold then
         ply.KarmaDownSoundPending = true
         timer.Simple(0.3, function()
             if not IsValid(ply) then return end
 
             ply.KarmaDownSoundPending = nil
-            if ply.KarmaDownSoundPlayed or (ply.KarmaLostThisRound or 0) <= zb.KarmaDownSoundThreshold then return end
+            if ply.KarmaDownSoundPlayed or (ply.KarmaLostThisRound or 0) <= threshold then return end
 
             ply.KarmaDownSoundPlayed = true
             net.Start("karma_down_sound")

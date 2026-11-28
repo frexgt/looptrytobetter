@@ -1,3 +1,6 @@
+hg = hg or {}
+hg.RoundSummaryEnabled = false
+
 local SUMMARY_MAX = 3
 local SUMMARY_CLEAR_DELAY = 4
 local SUMMARY_LIFETIME = 16
@@ -719,6 +722,7 @@ if SERVER then
 		if #featured == 0 then return end
 		local first = { featured[1] }
 		ApplyMedalXP(first)
+		if not hg.RoundSummaryEnabled then return end
 
 		if zb.nextround ~= "coop" then
 			local want = CurTime() + math.max(SUMMARY_POST_ROUND, CurrentRound().end_time or 5)
@@ -773,8 +777,6 @@ if SERVER then
 	return
 end
 
-hg = hg or {}
-hg.RoundSummaryEnabled = true
 
 surface.CreateFont("Rem_Sum_AwardBig", { font = "ITC Avant Garde Gothic", size = ScreenScale(23), weight = 800, antialias = true, extended = true })
 surface.CreateFont("Rem_Sum_Award", { font = "ITC Avant Garde Gothic", size = ScreenScale(21), weight = 800, antialias = true, extended = true })
@@ -1513,6 +1515,7 @@ local function ShowSummary(featured, winnerTeam)
 end
 
 net.Receive("rem_roundsummary", function()
+	if not hg.RoundSummaryEnabled then return end
 	local count = net.ReadUInt(4)
 	local featured = {}
 	for i = 1, count do
@@ -1558,7 +1561,7 @@ net.Receive("rem_roundsummary", function()
 	if IsRTVActive() then return end
 
 	timer.Create("rem_roundsummary_show", SUMMARY_CLEAR_DELAY, 1, function()
-		if IsRTVActive() then return end
+		if not hg.RoundSummaryEnabled or IsRTVActive() then return end
 		ShowSummary(featured, winnerTeam)
 	end)
 end)
@@ -1572,3 +1575,5 @@ hook.Add("RoundInfoCalled", "rem_roundsummary_close", function(rnd)
 end)
 
 hook.Add("ZB_StartRound", "rem_roundsummary_close_start", CloseSummary)
+
+if not hg.RoundSummaryEnabled then timer.Remove("rem_roundsummary_show") end

@@ -42,6 +42,11 @@ function zb.IsInfected(ply)
 end
 
 function MODE:HG_MovementCalc_2(mul, ply, cmd, mv)
+	if (zb.ROUND_STATE == 1) and MODE.InSong() then
+		local attacks = bit.bor(IN_ATTACK, IN_ATTACK2)
+		if cmd then cmd:RemoveKey(attacks) end
+		if mv then mv:RemoveKey(attacks) end
+	end
 end
 
 function MODE:PlayerCanLegAttack(ply)

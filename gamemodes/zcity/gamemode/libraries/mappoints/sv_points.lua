@@ -232,52 +232,33 @@ net.Receive("zb_getallpoints",function(len,ply)
     zb.SendPointsToPly(ply, true)
 end)
 
+local function SaveMissingPointGroup(group, points)
+    if #points == 0 or not zb.Points[group] then return end
+    local existing = zb.GetMapPoints(group)
+    if istable(existing) and #existing == 0 then
+        zb.SaveMapPoints(group, points)
+    end
+end
+
+local function ImportTeamSpawnPoints(class, sourceGroup, targetGroups)
+    local points = zb.Points[sourceGroup] and zb.GetMapPoints(sourceGroup)
+    if not istable(points) or #points == 0 then
+        local positions = {}
+        for _, ent in ipairs(ents.FindByClass(class)) do
+            positions[#positions + 1] = ent:GetPos()
+        end
+        points = zb.TranslateVectorsToPoints(positions)
+        SaveMissingPointGroup(sourceGroup, points)
+    end
+
+    for _, group in ipairs(targetGroups) do
+        SaveMissingPointGroup(group, points)
+    end
+end
+
 function zb.tdm_checkpoints()
-    local vecs = {}
-    local points = zb.GetMapPoints( "HMCD_TDM_T" )
-    for i,ent in pairs(ents.FindByClass("info_player_terrorist")) do
-        table.insert(vecs,ent:GetPos())
-    end
-
-    local points = #points == 0 and zb.TranslateVectorsToPoints(vecs) or points
-
-    if #zb.GetMapPoints( "HMCD_TDM_T" ) == 0 then
-        zb.SaveMapPoints( "HMCD_TDM_T", points )
-    end
-    if #zb.GetMapPoints( "HMCD_ARENA_T" ) == 0 then
-        zb.SaveMapPoints( "HMCD_ARENA_T", points )
-    end
-    if #zb.GetMapPoints( "RIOT_TDM_RIOTERS" ) == 0 then
-        zb.SaveMapPoints( "RIOT_TDM_RIOTERS", points )
-    end
-    if #zb.GetMapPoints( "HMCD_CRI_T" ) == 0 then
-        zb.SaveMapPoints( "HMCD_CRI_T", points )
-    end
-    
-    --||
-
-    local vecs = {}
-    local points = zb.GetMapPoints( "HMCD_TDM_CT" )
-    for i, ent in pairs(ents.FindByClass("info_player_counterterrorist")) do
-        table.insert(vecs, ent:GetPos())
-    end
-   
-    local points = #points == 0 and zb.TranslateVectorsToPoints(vecs) or points
-    
-    if #zb.GetMapPoints( "HMCD_TDM_CT" ) == 0 then
-        zb.SaveMapPoints( "HMCD_TDM_CT", points )
-    end
-    if #zb.GetMapPoints( "HMCD_ARENA_CT" ) == 0 then
-        zb.SaveMapPoints( "HMCD_ARENA_CT", points )
-    end
-    if #zb.GetMapPoints( "HMCD_CRI_CT" ) == 0 then
-        zb.SaveMapPoints( "HMCD_CRI_CT", points )
-    end
-    if #zb.GetMapPoints( "RIOT_TDM_LAW" ) == 0 then
-        zb.SaveMapPoints( "RIOT_TDM_LAW", points )
-    end
-
-    --||
+    ImportTeamSpawnPoints("info_player_terrorist", "HMCD_TDM_T", {"HMCD_ARENA_T", "RIOT_TDM_RIOTERS", "HMCD_CRI_T"})
+    ImportTeamSpawnPoints("info_player_counterterrorist", "HMCD_TDM_CT", {"HMCD_ARENA_CT", "HMCD_CRI_CT", "RIOT_TDM_LAW"})
 
     local foundA
     local foundB
@@ -315,9 +296,7 @@ function zb.tdm_checkpoints()
 
     points = zb.TranslateVectorsToPoints(points)
 
-    if #zb.GetMapPoints( "HOSTAGE_DELIVERY_ZONE" ) == 0 then
-        zb.SaveMapPoints( "HOSTAGE_DELIVERY_ZONE", points )
-    end
+    SaveMissingPointGroup("HOSTAGE_DELIVERY_ZONE", points)
 end
 
 --[[for i,ent in pairs(ents.FindInSphere(Entity(1):GetPos(),60)) do
