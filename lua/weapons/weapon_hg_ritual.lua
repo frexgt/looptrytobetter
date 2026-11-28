@@ -1,0 +1,71 @@
+-- "addons\\loop\\lua\\weapons\\weapon_hg_ritual.lua"
+-- Retrieved by https://github.com/lewisclark/glua-steal
+if SERVER then AddCSLuaFile() end
+
+SWEP.Base = "weapon_combatknife"
+SWEP.PrintName = "Ritual"
+SWEP.Instructions = "A poisoned ritual knife.\n\nLMB to attack.\nR + LMB to change attack mode.\nRMB to block."
+SWEP.Category = "Weapons - Melee"
+SWEP.Spawnable = true
+SWEP.AdminOnly = false
+
+SWEP.WorldModel = "models/weapons/w_melee_ritual.mdl"
+SWEP.WorldModelExchange = "models/weapons/w_melee_ritual.mdl"
+SWEP.DroppedWorldModel = "models/weapons/w_melee_ritual.mdl"
+SWEP.modelscale = 1
+SWEP.basebone = 76
+SWEP.weaponPos = Vector(2.6, 1.1, 4)
+SWEP.weaponAng = Angle(-15, 180, 180)
+
+SWEP.poisoned2 = 2
+
+function SWEP:Reload()
+    local owner = self:GetOwner()
+    if not IsValid(owner) then return end
+
+    if owner:KeyDown(IN_ATTACK) then
+        self.InspectPending = false
+
+        if SERVER and owner:KeyPressed(IN_ATTACK) then
+            self:SetNetVar("mode", not self:GetNetVar("mode"))
+            owner:ChatPrint("Changed mode to "..(self:GetNetVar("mode") and "slash." or "stab."))
+        end
+
+        return
+    end
+
+    if owner:KeyPressed(IN_RELOAD) then
+        self.InspectPending = true
+    end
+end
+
+function SWEP:Think()
+    weapons.GetStored("weapon_melee").CustomThink(self)
+
+    local owner = self:GetOwner()
+    if not IsValid(owner) then return end
+
+    if self.InspectPending and owner:KeyDown(IN_ATTACK) then
+        self.InspectPending = false
+        return
+    end
+
+    if not self.InspectPending or not owner:KeyReleased(IN_RELOAD) then return end
+    self.InspectPending = false
+    if (self:GetLastAttack() + self:GetAttackWait()) > CurTime() then return end
+
+    local inspectTime = self.InspectTime or 2.5
+    self.InspectStart = CurTime()
+    self.InspectEnd = CurTime() + inspectTime
+    self:SetLastAttack(CurTime())
+    self:SetAttackWait(inspectTime)
+    self.lastattack = CurTime()
+    self.attackwait = inspectTime
+    self:PlayAnim("inspect", inspectTime, false, nil, false, true)
+end
+
+if CLIENT then
+	SWEP.WepSelectIcon = Material("entities/arc9_eft_melee_cultist.png")
+	SWEP.IconOverride = "entities/arc9_eft_melee_cultist.png"
+	SWEP.BounceWeaponIcon = false
+end

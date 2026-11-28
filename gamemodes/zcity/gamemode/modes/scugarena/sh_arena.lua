@@ -1,0 +1,10 @@
+-- "addons\\loop\\gamemodes\\zcity\\gamemode\\modes\\scugarena\\sh_arena.lua"
+-- Retrieved by https://github.com/lewisclark/glua-steal
+local MODE = MODE
+
+hook.Add("StartCommand", "DisallowShosting", function(ply, mv)
+	if zb.CROUND == "scugarena" and (zb.ROUND_START or 0) + 20 > CurTime() then
+		mv:RemoveKey(IN_ATTACK)
+		mv:RemoveKey(IN_ATTACK2)
+	end
+end)

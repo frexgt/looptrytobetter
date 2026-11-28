@@ -1,0 +1,237 @@
+-- "addons\\loop\\lua\\weapons\\weapon_deagle.lua"
+-- Retrieved by https://github.com/lewisclark/glua-steal
+SWEP.Base = "homigrad_base"
+SWEP.Spawnable = true
+SWEP.ARC9LHIKTimings = {
+	["inspect"] = { 2, 2 },
+}
+SWEP.AdminOnly = false
+SWEP.PrintName = "Desert Eagle"
+SWEP.Author = "Magnum Research/Israel Weapon Industries"
+SWEP.Instructions = "Pistol chambered in .50 Magnum"
+SWEP.Category = "Weapons - Pistols"
+SWEP.Slot = 2
+SWEP.SlotPos = 10
+SWEP.ViewModel = ""
+SWEP.WorldModel = "models/weapons/w_pist_deagle.mdl"
+SWEP.WorldModelFake = "models/weapons/c_deagle.mdl"
+SWEP.FakeAttachment = "1"
+SWEP.FakeEjectBrassATT = "2"
+SWEP.FakePos = Vector(-23, 4, 6)
+SWEP.FakeAng = Angle(0, 0, 0)
+SWEP.AttachmentPos = Vector(0.05,-0.3,0)
+SWEP.AttachmentAng = Angle(90,0,0)
+SWEP.FakeMagDropBone = 50
+
+SWEP.FakeBodyGroups = "112213111"
+
+SWEP.FakeVPShouldUseHand = false
+SWEP.FakeViewBobBone = "ValveBiped.Bip01_R_Hand"
+SWEP.FakeViewBobBaseBone = "ValveBiped.Bip01_R_Forearm"
+SWEP.ViewPunchDiv = 1
+SWEP.ReloadTime = 3
+
+SWEP.AnimList = {
+	["idle"] = "idle",
+	["idle_empty"] = "idle_empty",
+	["reload"] = "reload",
+	["reload_empty"] = "reload_empty0",
+	["inspect"] = "inspect",
+}
+
+function SWEP:PrimaryShootPost()
+	if CLIENT then
+		if self.reload then return end
+		if not self:ShouldUseFakeModel() then return end
+
+		local worldModel = self:GetWM()
+		if not IsValid(worldModel) then return end
+
+		local sequenceID = worldModel:LookupSequence("fire")
+		if sequenceID ~= nil and sequenceID >= 0 then
+			self.AnimList.fire = "fire"
+			self:PlayAnim("fire", worldModel:SequenceDuration(sequenceID) > 0 and worldModel:SequenceDuration(sequenceID) or 0.4, false, function()
+				if not IsValid(self) then return end
+				local wm = self:GetWM()
+				if self:Clip1() <= 0 and IsValid(wm) then
+					local emptySeq = wm:LookupSequence("idle_empty")
+					if emptySeq ~= nil and emptySeq >= 0 then
+						self:PlayAnim("idle_empty", 1, not self.NoIdleLoop)
+						return
+					end
+				end
+				self:PlayAnim("idle", 1, not self.NoIdleLoop)
+			end)
+		end
+	end
+
+	if self:Clip1() <= 0 then
+		self:PlayAnim("idle_empty", 1, true)
+	end
+end
+
+SWEP.AnimsEvents = {
+	["inspect"] = {
+		[0.01] = function(self) self:EmitSound("arc9_eft_shared/weap_handon.ogg") end,
+		[0.4] = function(self) self:PlayInspectSpin() end,
+		[0.8] = function(self) self:PlayInspectSpin() end,
+	},
+    ["reload"] = {
+        [0.1] = function(self) self:EmitSound("weapons/darsu_eft/deagle/deagle_mag_out.ogg") end,
+        [0.2] = function(self) self:EmitSound("arc9_eft_shared/generic_mag_pouch_in1.ogg") end,
+        [0.4] = function(self) self:EmitSound("arc9_eft_shared/generic_mag_pouch_out1.ogg") end,
+        [0.55] = function(self) self:EmitSound("weapons/darsu_eft/deagle/deagle_mag_in.ogg") end,
+    },
+    ["reload_empty"] = {
+        [0.025] = function(self) self:EmitSound("weapons/darsu_eft/deagle/deagle_chamber_out.ogg") end,
+		[0.2] = function(self) self:EmitSound("weapons/darsu_eft/deagle/deagle_mag_out_all.ogg") end,
+		[0.23] = function(self) self:EmitSound("arc9_eft_shared/generic_mag_pouch_out1.ogg") end,
+		[0.5] = function(self) self:EmitSound("weapons/darsu_eft/deagle/deagle_mag_in.ogg") end,
+		[0.7] = function(self) self:EmitSound("weapons/darsu_eft/deagle/deagle_chamber_in.ogg") end,
+    },
+}
+
+function SWEP:AllowedInspect()
+	if not self:CanUse() then return end
+	if self.isReloading then return end
+	if self:Clip1() < self.Primary.ClipSize then return end
+	if self.drawBullet == false then return end
+	return true
+end
+
+SWEP.MagModel = "models/weapons/mods/mag_deagle_7.mdl"
+
+SWEP.lmagpos = Vector(1.5,0,0)
+SWEP.lmagang = Angle(-15,0,1)
+SWEP.lmagpos2 = Vector(0,2.4,0)
+SWEP.lmagang2 = Angle(0,0,-105)
+
+if CLIENT then
+	local vector_full = Vector(1, 1, 1)
+
+	SWEP.FakeReloadEvents = {
+		[0.25] = function(self,timeMul)
+			if self:Clip1() < 1 then
+				self:GetOwner():PullLHTowards("ValveBiped.Bip01_L_Thigh", 1 * timeMul,nil,nil,function()
+					local wm = self:GetWM()
+					if IsValid(wm) then
+					wm:ManipulateBoneScale(48, vector_full)
+					for i = 49, 55 do
+						wm:ManipulateBoneScale(i, vector_full)
+					end
+					end
+				end)
+			end
+		end,
+		[0.30] = function( self, timeMul ) 
+			self:GetWM():ManipulateBoneScale(48, vector_origin)
+			for i = 49, 55 do
+				self:GetWM():ManipulateBoneScale(i, vector_origin)
+			end
+			if self:Clip1() < 1 then
+				hg.CreateMag( self, Vector(0,55,0) )
+			end
+			if self:Clip1() > 0 then
+				self:GetOwner():PullLHTowards("ValveBiped.Bip01_L_Thigh", 0.4 * timeMul,nil,nil,function()
+					local wm = self:GetWM()
+					if IsValid(wm) then
+					wm:ManipulateBoneScale(48, vector_full)
+					for i = 49, 55 do
+						wm:ManipulateBoneScale(i, vector_full)
+					end
+					end
+				end)
+			end
+		end,
+		[0.45] = function(self)
+			if self:Clip1() < 1 then
+				self:GetWM():ManipulateBoneScale(48, vector_full)
+				for i = 49, 55 do
+					self:GetWM():ManipulateBoneScale(i, vector_full)
+				end
+			end
+		end,
+	}
+end
+
+SWEP.WepSelectIcon2 = Material("entities/arc9_eft_deagle_xix.png")
+SWEP.IconOverride = "entities/arc9_eft_deagle_xix.png"
+SWEP.FakeEjectBrassATT = "2"
+SWEP.CustomShell = "50ae"
+--SWEP.EjectPos = Vector(0,5,5)
+--SWEP.EjectAng = Angle(-80,50,0)
+SWEP.EjectAddAng = Angle(0,0,0)
+
+SWEP.weight = 1.5
+
+SWEP.ScrappersSlot = "Secondary"
+
+SWEP.LocalMuzzlePos = Vector(4, -0.26, 3.5)
+SWEP.LocalMuzzleAng = Angle(0,-0.0,0.0)
+SWEP.WeaponEyeAngles = Angle(0,0,90)
+
+SWEP.weaponInvCategory = 2
+SWEP.ShellEject = "EjectBrass_57"
+SWEP.Primary.ClipSize = 7
+SWEP.Primary.DefaultClip = 7
+SWEP.Primary.Automatic = false
+SWEP.Primary.Ammo = ".50 Action Express"
+SWEP.Primary.Cone = 0
+SWEP.Primary.Damage = 21
+SWEP.Primary.Sound = {"weapons/darsu_eft/deagle/deagle_outdoor_close.wav", 75, 60, 70}
+SWEP.SupressedSound = {"weapons/tfa_ins2/usp_tactical/fp_suppressed1.wav", 65, 90, 100}
+SWEP.Primary.SoundEmpty = {"arc9_eft_shared/weap_trigger_hammer.wav", 75, 100, 105, CHAN_WEAPON, 2}
+SWEP.Primary.Force = 30
+SWEP.Primary.Wait = 0.2
+
+
+SWEP.DeploySnd = {"homigrad/weapons/draw_pistol.mp3", 55, 100, 110}
+SWEP.HolsterSnd = {"homigrad/weapons/holster_pistol.mp3", 55, 100, 110}
+SWEP.HoldType = "revolver"
+SWEP.ZoomPos = Vector(0, -0.24, 4.26)
+SWEP.RHandPos = Vector(0, -0.5, -1)
+SWEP.LHandPos = false
+SWEP.Ergonomics = 0.9
+SWEP.Penetration = 11.5
+SWEP.SprayRand = {Angle(-0.4, -0.2, 0), Angle(-0.5, 0.2, 0)}
+SWEP.AnimShootMul = 4
+SWEP.AnimShootHandMul = 2
+SWEP.WorldPos = Vector(2.5, -1.5, -1)
+SWEP.WorldAng = Angle(0, 0, 0)
+SWEP.UseCustomWorldModel = true
+SWEP.attPos = Vector(0, 0, 0)
+SWEP.attAng = Angle(-90, -0, 0)
+SWEP.lengthSub = 20
+SWEP.availableAttachments = {
+	sight = {
+		["mountType"] = "pistolmount",
+		["mountBone"] = "mod_reciever",
+		["mount"] = Vector(1, -0.3, 0.7),
+		["mountAngle"] = Angle(900, 90, -90),
+	},
+	underbarrel = {
+		["mount"] = Vector(12.2, -1.2, -1),
+		["mountAngle"] = Angle(0, -0.75, 90),
+		["mountType"] = "picatinny_small"
+	},
+}
+
+SWEP.ShockMultiplier = 2
+
+SWEP.holsteredBone = "ValveBiped.Bip01_Pelvis"
+SWEP.holsteredPos = Vector(-2, 2, 4.5)
+SWEP.holsteredAng = Angle(20, -90, -90)
+SWEP.shouldntDrawHolstered = true
+
+--local to head
+SWEP.RHPos = Vector(12,-4.5,3)
+SWEP.RHAng = Angle(0,-5,90)
+--local to rh
+SWEP.LHPos = Vector(-1.2,-1.4,-2.8)
+SWEP.LHAng = Angle(5,9,-100)
+
+SWEP.ShootAnimMul = 7
+
+SWEP.punchmul = 5
+SWEP.punchspeed = 1
+SWEP.podkid = 2
