@@ -3,6 +3,8 @@
 TOOL.Category = "ZBattle"
 TOOL.Name = "Point Editor"
 
+--ridel poshel nahuy
+
 TOOL.ClientConVar["point"] = ""
 
 function TOOL:LeftClick(trace, attach)
