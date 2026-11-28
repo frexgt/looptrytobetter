@@ -23,6 +23,9 @@ function GetCoolCameraBool()
 end
 local vpangs
 
+print("pisun")
+print("raidel pidoas")
+
 hook.Add("CreateMove", "asdasdas22", function(cmd)
 	if hg.InGame() or !GetCoolCameraBool() then return end
 
