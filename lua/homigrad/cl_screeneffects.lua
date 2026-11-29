@@ -76,10 +76,42 @@ local tab = {
 }
 
 --local potatopc = GetConVar("hg_potatopc") or CreateClientConVar("hg_potatopc", "0", true, false, "enable this if you are noob", 0, 1)
+local blackoutMat = Material("effects/shaders/zb_grain2")
+
+local function DimBlackout()
+	cam.Start2D()
+	surface.SetDrawColor(0, 0, 0, 255)
+	surface.DrawRect(0, 0, ScrW(), ScrH())
+	cam.End2D()
+end
+local function DrawBlackoutBackground()
+	local org, subject = postprs.GetOrganismView()
+	if not org then return end
+	if org.otrub and (subject ~= lply or not hg.otrubEntering) then
+		render.UpdateScreenEffectTexture()
+		render.UpdateFullScreenDepthTexture()
+
+		blackoutMat:SetFloat("$c0_x", CurTime())
+		blackoutMat:SetFloat("$c0_y", 0.5)
+		blackoutMat:SetFloat("$c0_z", 3)
+		blackoutMat:SetFloat("$c1_x", 1)
+		blackoutMat:SetFloat("$c1_y", 10)
+		blackoutMat:SetFloat("$c1_z", 1)
+		blackoutMat:SetFloat("$c2_x", 0)
+		blackoutMat:SetFloat("$c2_y", 0)
+		blackoutMat:SetFloat("$c2_z", 0)
+		blackoutMat:SetFloat("$c3_x", 0)
+		render.SetMaterial(blackoutMat)
+		render.DrawScreenQuad()
+		DimBlackout()
+	end
+end
+
 local hook_Run = hook.Run
 hook.Add("RenderScreenspaceEffects", "homigrad", function()
 	if not IsValid(lply) then return end
 	//if potatopc:GetInt() >= 1 then return end
+	DrawBlackoutBackground()
 	hook_Run("Post Processing")
 	//DrawSunEffect()
 	for _, layer in ipairs(layers_name) do
@@ -483,10 +515,6 @@ hook.Add("Post Post Processing", "ItHurts", function()
 		
 		render.SetMaterial(coldMat)
 		render.DrawScreenQuad()
-	end
-
-	if org.otrub and not hg.otrubEntering and (subject ~= lply or org.critical) then
-		lply:ScreenFade(SCREENFADE.IN, color_black, 2, 0.5)
 	end
 
 	if brain > 0.01 then

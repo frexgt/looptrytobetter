@@ -18,6 +18,9 @@ S.palettes = {
         label = Color(70, 70, 70),
         off = Color(196, 196, 196),
         accent = Color(16, 16, 16),
+        hoverBackground = Color(0, 0, 0),
+        hoverText = Color(255, 255, 255),
+        hoverMuted = Color(185, 185, 185),
         veil = Color(255, 255, 255, 36),
         shade = Color(0, 0, 0, 38),
         hair = Color(0, 0, 0, 22),
@@ -33,6 +36,9 @@ S.palettes = {
         label = Color(185, 185, 185),
         off = Color(72, 72, 76),
         accent = Color(238, 238, 238),
+        hoverBackground = Color(255, 255, 255),
+        hoverText = Color(16, 16, 16),
+        hoverMuted = Color(96, 96, 96),
         veil = Color(0, 0, 0, 110),
         shade = Color(0, 0, 0, 90),
         hair = Color(255, 255, 255, 24),
@@ -138,23 +144,26 @@ function S.Button(parent, text)
     b.Font = "ZME_Button"
 
     function b:Paint(w, h)
-        self.Hv = S.Ease(self.Hv, (self:IsHovered() or self:IsChildHovered()) and 1 or 0, 14)
+        local hovered = self:IsHovered() or self:IsChildHovered()
+        local themedHover = self.ThemeHover and hovered
+        local hover = hovered and 1 or 0
+        self.Hv = self.ThemeHover and hover or S.Ease(self.Hv, hover, 14)
         local active = self.Check and self:Check() or self.Active
         local inset = ScreenScale(3)
-        local off = self.Hv * inset
+        local off = self.ThemeHover and 0 or self.Hv * inset
         local solid = self.Primary or active
-        S.Plate(off, 0, w - inset, h, self.Primary and S.col.accent or (active and S.col.ink or S.col.plate))
-        if not self.Primary then
+        S.Plate(off, 0, w - inset, h, themedHover and S.col.hoverBackground or (self.Primary and S.col.accent or (active and S.col.ink or S.col.plate)))
+        if not self.Primary and not self.ThemeHover then
             local c = S.col.accent
             surface.SetDrawColor(c.r, c.g, c.b, 255 * math.max(self.Hv, active and 1 or 0))
             surface.DrawRect(off, 0, ScreenScale(2), h)
         end
         local textX = off + ScreenScale(10)
         if self.Index then
-            draw.SimpleText(self.Index, "ZME_Small", textX, h / 2, solid and S.col.off or S.col.mute, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+            draw.SimpleText(self.Index, "ZME_Small", textX, h / 2, themedHover and S.col.hoverMuted or (solid and S.col.off or S.col.mute), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
             textX = textX + ScreenScale(14)
         end
-        draw.SimpleText(self.Label, self.Font, textX, h / 2, solid and S.col.plate or (self.Muted and S.col.mute or S.col.ink), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+        draw.SimpleText(self.Label, self.Font, textX, h / 2, themedHover and S.col.hoverText or (solid and S.col.plate or (self.Muted and S.col.mute or S.col.ink)), TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
     end
 
     return b

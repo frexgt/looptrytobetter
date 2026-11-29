@@ -3,6 +3,10 @@
 local PANEL = {}
 local logoLock = false
 local menuLogo = Material("vgui/logo1.png", "smooth")
+local vignetteLeft = Material("vgui/gradient-l")
+local vignetteRight = Material("vgui/gradient-r")
+local vignetteTop = Material("vgui/gradient-u")
+local vignetteBottom = Material("vgui/gradient-d")
 local clickSound = "other/itbegins.mp3"
 
 DISCORD_URL = "https://discord.gg/475EmEdTgH"
@@ -226,6 +230,7 @@ function PANEL:AddSelect(data, x, y, w, h)
     local S = hg.MenuStyle
     local menu = self
     local btn = S.Button(self, data.Title)
+    btn.ThemeHover = true
     btn:SetPos(x, y)
     btn:SetSize(w, h)
 
@@ -265,7 +270,7 @@ function PANEL:AddSelect(data, x, y, w, h)
 
             function s:Paint(pw, ph)
                 self.Hv = S.Ease(self.Hv, self:IsHovered() and 1 or 0, 16)
-                local c = ColorAlpha(S.Mix(S.col.mute, S.col.accent, self.Hv), 255 * btn.Hv)
+                local c = ColorAlpha(S.Mix(S.col.hoverMuted, S.col.hoverText, self.Hv), 255 * btn.Hv)
                 draw.SimpleText(sub.Title, "ZME_Small", pw / 2, ph / 2, c, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
             end
 
@@ -322,6 +327,18 @@ function PANEL:Paint(w, h)
     surface.SetDrawColor(S.col.veil)
     surface.DrawRect(0, 0, w, h)
     hg.DrawBlur(self, 5)
+
+    local edgeW, edgeH = w * 0.46, h * 0.48
+    surface.SetDrawColor(0, 0, 0, 235)
+    surface.SetMaterial(vignetteLeft)
+    surface.DrawTexturedRect(0, 0, edgeW, h)
+    surface.SetMaterial(vignetteRight)
+    surface.DrawTexturedRect(w - edgeW, 0, edgeW, h)
+    surface.SetMaterial(vignetteTop)
+    surface.DrawTexturedRect(0, 0, w, edgeH)
+    surface.SetMaterial(vignetteBottom)
+    surface.DrawTexturedRect(0, h - edgeH, w, edgeH)
+
     if self.Covered then return end
 
     self.SheetA = S.Ease(self.SheetA, self.Current and 1 or 0, 12)

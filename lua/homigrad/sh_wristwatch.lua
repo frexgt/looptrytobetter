@@ -175,11 +175,11 @@ local SCREEN_BLOOD_MAX = 5
 local SCREEN_SCANLINE_STEP = 4
 local SCREEN_GLOW_ALPHA = 90
 
-local colLCD = Color(135, 235, 105)
-local colLow = Color(235, 80, 70)
+local colLCD = Color(245, 245, 245)
+local colLow = Color(255, 255, 255)
 local colBack = Color(0, 0, 0, 255)
-local colDim = Color(135, 235, 105, 70)
-local colBezel = Color(30, 38, 30, 255)
+local colDim = Color(165, 165, 165)
+local colBezel = Color(62, 62, 62)
 local colScan = Color(0, 0, 0, 90)
 
 surface.CreateFont("hg_watch_big", {font = "Courier New", size = 46, weight = 900, antialias = true})
@@ -190,6 +190,47 @@ surface.CreateFont("hg_watch_label", {font = "Courier New", size = 16, weight = 
 
 local function WithAlpha(col, a)
 	return col.r, col.g, col.b, a
+end
+
+local readoutSize = 256
+local readoutCenter = readoutSize / 2
+local readoutTexture = GetRenderTargetEx("hg_watch_readout_gradient", readoutSize, readoutSize,
+	RT_SIZE_NO_CHANGE, MATERIAL_RT_DEPTH_NONE, 0, 0, IMAGE_FORMAT_RGBA8888)
+local readoutMaterial = CreateMaterial("hg_watch_readout_gradient", "UnlitGeneric", {
+	["$basetexture"] = readoutTexture:GetName(),
+	["$translucent"] = 1,
+	["$vertexalpha"] = 1,
+	["$vertexcolor"] = 1,
+})
+local readoutGradient = Material("vgui/gradient-d")
+
+local function PaintReadoutText(text, font, x, y, alpha)
+	surface.SetFont(font)
+	local w, h = surface.GetTextSize(text)
+	x, y = x + readoutCenter, y + readoutCenter
+	draw.SimpleText(text, font, x, y, Color(255, 255, 255, alpha or 255), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+
+	-- Darken existing glyph pixels and preserve their alpha mask.
+	render.OverrideBlend(true, BLEND_ZERO, BLEND_ONE_MINUS_SRC_ALPHA, BLENDFUNC_ADD,
+		BLEND_ZERO, BLEND_ONE, BLENDFUNC_ADD)
+	surface.SetMaterial(readoutGradient)
+	surface.SetDrawColor(0, 0, 0, 130)
+	surface.DrawTexturedRect(x - w / 2, y - h / 2, w, h)
+	render.OverrideBlend(false)
+end
+
+local function PaintReadout(blood, pulse, bloodAlpha, pulseAlpha)
+	render.PushRenderTarget(readoutTexture)
+	render.OverrideAlphaWriteEnable(true, true)
+	render.Clear(0, 0, 0, 0, false, false)
+	cam.Start2D()
+	PaintReadoutText("BLOOD", "hg_watch_label", 0, -58)
+	PaintReadoutText(string.format("%.1f L", blood), "hg_watch_big", 0, -31, bloodAlpha)
+	PaintReadoutText(pulse > 0 and tostring(pulse) or "--", "hg_watch_mid", 12, 40, pulseAlpha)
+	PaintReadoutText("BPM", "hg_watch_label", 0, 64)
+	cam.End2D()
+	render.OverrideAlphaWriteEnable(false)
+	render.PopRenderTarget()
 end
 
 local function GlowText(text, font, x, y, col, alpha)
@@ -371,6 +412,10 @@ local function DrawScreen(ply, pos, ang, scale)
 	local phase = t * pulse / 60
 	local beatFrac = pulse > 0 and phase % 1 or 1
 	local R = SCREEN_RADIUS
+	local override = hg.WatchScreenOverride and hg.WatchScreenOverride(ply)
+	if not override then
+		PaintReadout(blood, pulse, bloodLow and blink or 255, pulseBad and blink or 255)
+	end
 
 	local spos, sang = LocalToWorld(SCREEN_POS * scale, SCREEN_ANG, pos, ang)
 	cam.Start3D2D(spos, sang, SCREEN_SCALE * scale)
@@ -378,7 +423,6 @@ local function DrawScreen(ply, pos, ang, scale)
 		draw.RoundedBox(R, -R, -R, R * 2, R * 2, colBezel)
 		draw.RoundedBox(R - 3, -R + 3, -R + 3, (R - 3) * 2, (R - 3) * 2, colBack)
 
-		local override = hg.WatchScreenOverride and hg.WatchScreenOverride(ply)
 		if override then
 			override(R, colLCD, colLow, colDim)
 			DrawScanlines(R)
@@ -399,8 +443,6 @@ local function DrawScreen(ply, pos, ang, scale)
 			surface.DrawTexturedRectRotated(x, y, SCREEN_TICK_W, SCREEN_TICK_H, -deg)
 		end
 
-		draw.SimpleText("BLOOD", "hg_watch_label", 0, -58, colDim, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
-		GlowText(string.format("%.1fL", blood), "hg_watch_big", 0, -32, bloodCol, bloodLow and blink or 255)
 
 		surface.SetDrawColor(WithAlpha(colLCD, 18))
 		surface.DrawRect(-SCREEN_ECG_WIDTH / 2, 4, SCREEN_ECG_WIDTH, 1)
@@ -425,10 +467,10 @@ local function DrawScreen(ply, pos, ang, scale)
 
 		local heartSize = 18 * (1 + 0.35 * math.max(0, 1 - beatFrac / 0.2))
 		DrawHeart(-34, 40, heartSize, pulse > 0 and colLow or Color(colLow.r, colLow.g, colLow.b, 60))
-		GlowText(pulse > 0 and tostring(pulse) or "--", "hg_watch_mid", 12, 40, pulseCol, pulseBad and blink or 255)
-		draw.SimpleText("BPM", "hg_watch_label", 0, 64, colDim, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
+		surface.SetDrawColor(255, 255, 255, 255)
+		surface.SetMaterial(readoutMaterial)
+		surface.DrawTexturedRect(-readoutCenter, -readoutCenter, readoutSize, readoutSize)
 
-		DrawScanlines(R)
 	cam.End3D2D()
 end
 
