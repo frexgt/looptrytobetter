@@ -9,7 +9,7 @@
 ## ну как у зсити
 
 ```text
-├── datastatic
+├── data_static
 ├── gamemodes
 ├── lua
 
